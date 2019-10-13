@@ -32,7 +32,8 @@
      </dependency>
 
 demo:
-索引映射如下：
+
+1.索引映射如下：
   {
   "sys_roles" : {
     "aliases" : { },
@@ -68,7 +69,7 @@ demo:
 }
 
 
-导入elasticsearch搜索引擎数据如下：
+2.导入elasticsearch搜索引擎数据如下：
  {
   "took" : 1,
   "timed_out" : false,
@@ -164,14 +165,14 @@ demo:
 
 
 
-1.elasticsearch配置,application.yml ：
+3.elasticsearch配置,application.yml ：
    spring:
      elasticsearch:
        rest:
          uris: http://127.0.0.1:9200
 
 
-2.编写实体类
+4.编写实体类
 
 import com.org.devg.elasticsearch.EsCloumn;
 import lombok.Data;
@@ -198,7 +199,7 @@ public class SysRoleFuntion {
 
 }
 
-3.编写查询代码：
+5.编写查询代码：
    
    @Autowired
    private EsSearch esSearch;
@@ -215,7 +216,8 @@ public class SysRoleFuntion {
   }
 
 
-4.得到查询结果如下:         
+6.得到查询结果如下:        
+ 
 {
     "total":1,
     "aggregations":null,
