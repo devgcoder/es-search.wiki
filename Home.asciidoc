@@ -1,0 +1,239 @@
+# es-search
+elasticsearch
+
+基于elasticsearch 7.3.x 开发 
+
+准备工作如下：
+ 1.git clone https://github.com/DH-devg/es-search.git
+ 2.cmd到项目根目录，执行 mvn clean install
+ 3.jar导入到私有仓库：mvn install:install-file -Dfile=D:\es-search-1.0-SNAPSHOT.jar -DgroupId=com.org.devg -DartifactId=es-search -Dversion=1.0-SNAPSHOT -Dpackaging=jar
+ 4.项目pom.xml添加如下jar：
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <version>1.16.12</version>
+    </dependency>
+    <dependency>
+      <groupId>com.alibaba</groupId>
+      <artifactId>fastjson</artifactId>
+      <version>1.2.54</version>
+    </dependency>
+    <dependency>
+      <groupId>org.elasticsearch</groupId>
+      <artifactId>elasticsearch</artifactId>
+      <version>7.3.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.elasticsearch.client</groupId>
+      <artifactId>elasticsearch-rest-high-level-client</artifactId>
+      <version>7.3.1</version>
+    </dependency>
+    <dependency>
+      <groupId>com.org.devg</groupId>
+      <artifactId>es-search</artifactId>
+      <version>1.0-SNAPSHOT</version>
+     </dependency>
+
+demo:
+ 索引映射如下：
+  {
+  "sys_roles" : {
+    "aliases" : { },
+    "mappings" : {
+      "dynamic" : "false",
+      "properties" : {
+        "FUNCTION_ARRAY" : {
+          "type" : "nested",
+          "properties" : {
+            "function_id" : {
+              "type" : "keyword"
+            }
+          }
+        },
+        "ROLE_ID" : {
+          "type" : "keyword"
+        }
+      }
+    },
+    "settings" : {
+      "index" : {
+        "creation_date" : "1569435755952",
+        "number_of_shards" : "1",
+        "number_of_replicas" : "1",
+        "uuid" : "TJ_aBJmzTFWc9ybyONKQOg",
+        "version" : {
+          "created" : "7030199"
+        },
+        "provided_name" : "sys_roles"
+      }
+    }
+  }
+}
+
+
+ 导入elasticsearch搜索引擎数据如下：
+ {
+  "took" : 1,
+  "timed_out" : false,
+  "_shards" : {
+    "total" : 1,
+    "successful" : 1,
+    "skipped" : 0,
+    "failed" : 0
+  },
+  "hits" : {
+    "total" : {
+      "value" : 2,
+      "relation" : "eq"
+    },
+    "max_score" : 1.0,
+    "hits" : [
+      {
+        "_index" : "sys_roles",
+        "_type" : "_doc",
+        "_id" : "R00003",
+        "_score" : 1.0,
+        "_source" : {
+          "ROLE_ID" : "R00003",
+          "FUNCTION_ARRAY" : [
+            {
+              "function_id" : "100001"
+            },
+            {
+              "function_id" : "110001"
+            },
+            {
+              "function_id" : "110002"
+            },
+            {
+              "function_id" : "200001"
+            },
+            {
+              "function_id" : "210001"
+            },
+            {
+              "function_id" : "210002"
+            },
+            {
+              "function_id" : "210003"
+            },
+            {
+              "function_id" : "300001"
+            },
+            {
+              "function_id" : "310001"
+            },
+            {
+              "function_id" : "310002"
+            },
+            {
+              "function_id" : "310003"
+            },
+            {
+              "function_id" : "310004"
+            },
+            {
+              "function_id" : "310005"
+            },
+            {
+              "function_id" : "310006"
+            }
+          ]
+        }
+      },
+      {
+        "_index" : "sys_roles",
+        "_type" : "_doc",
+        "_id" : "R00005",
+        "_score" : 1.0,
+        "_source" : {
+          "ROLE_ID" : "R00005",
+          "FUNCTION_ARRAY" : [
+            {
+              "function_id" : "100001"
+            },
+            {
+              "function_id" : "110001"
+            },
+            {
+              "function_id" : "110002"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+
+
+
+ 1.elasticsearch配置,application.yml ：
+   spring:
+     elasticsearch:
+       rest:
+         uris: http://127.0.0.1:9200
+
+ 2.编写实体类
+
+import com.org.devg.elasticsearch.EsCloumn;
+import lombok.Data;
+
+@Data
+public class SysRole {
+
+  @EsCloumn(name = "ROLE_ID")
+  private String roleId;
+
+  @EsCloumn(name = "FUNCTION_ARRAY", array = "1", clazz = SysRoleFuntion.class)
+  private SysRoleFuntion[] sysRoleFuntion;
+}
+
+
+import com.org.devg.elasticsearch.EsCloumn;
+import lombok.Data;
+
+@Data
+public class SysRoleFuntion {
+
+  @EsCloumn(name = "function_id")
+  private Long functionId;
+
+}
+
+ 3.编写查询代码：
+    @Autowired
+   private EsSearch esSearch;
+
+     @GetMapping(value = {"/elasticsearch/sysRole"})
+  public EsResult<SysRole> sysRole() throws Exception {
+    SearchSourceBuilder searchSourceBuilder = new SearchSourceBuilder();
+    QueryBuilder builder = QueryBuilders.termQuery("ROLE_ID", "R00005");
+    searchSourceBuilder.query(builder);
+    EsResult<SysRole> esResult = esSearch.getEsResult(searchSourceBuilder, SysRole.class, "sys_roles");
+    // 这里也可以使用Map
+    // EsResult<Map<String,Object>> esResult = esSearch.getEsResult(searchSourceBuilder, "sys_roles");
+    return esResult;
+  }
+
+  4.得到查询结果如下:
+          
+{
+    "total":1,
+    "aggregations":null,
+    "esResultList":[
+        {
+            "roleId":"R00005",
+            "sysRoleFuntion":[
+                {
+                    "functionId":100001
+                },
+                {
+                    "functionId":110001
+                },
+                {
+                    "functionId":110002
+                }
+            ]
+        }
+    ]
+}
